@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ETEA Test - Questions</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f6f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .quiz-container {
+      background-color: white;
+      width: 100%;
+      max-width: 650px;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 2px solid #eee;
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+      color: #555;
+      font-weight: bold;
+    }
+    #questionText {
+      font-size: 1.2rem;
+      color: #333;
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .urdu-text {
+      font-family: 'Jameel Noori Nastaleeq', Arial, sans-serif;
+      direction: rtl;
+      text-align: right;
+      font-size: 1.4rem !important;
+    }
+    .options-container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    /* Option Styles */
+    .option-label {
+      display: flex;
+      align-items: center;
+      padding: 12px 15px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .option-label:hover { 
+      background-color: #f0f8ff; 
+      border-color: #007bff; 
+    }
+    .option-label input { 
+      margin-right: 15px; 
+      transform: scale(1.2); 
+    }
+
+    /* Feedback Styles */
+    .correct {
+      background-color: #d4edda !important;
+      border-color: #28a745 !important;
+      color: #155724;
+    }
+    .wrong {
+      background-color: #f8d7da !important;
+      border-color: #dc3545 !important;
+      color: #721c24;
+    }
+    /* Disable clicking after selection */
+    .disabled {
+      pointer-events: none;
+      opacity: 0.9;
+    }
+
+    /* Urdu layout adjustments */
+    .urdu-text .option-label { flex-direction: row-reverse; }
+    .urdu-text .option-label input { margin-right: 0; margin-left: 15px; }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 30px;
+      border-top: 1px solid #eee;
+      padding-top: 20px;
+    }
+    button {
+      padding: 10px 25px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    #prevBtn { background-color: #6c757d; color: white; }
+    #prevBtn:disabled { background-color: #ccc; cursor: not-allowed; }
+    #nextBtn { background-color: #1d2671; color: white; }
+    #nextBtn:hover { background-color: #162055; }
+    .finish-btn { background-color: #28a745 !important; }
+  </style>
+</head>
+<body>
+
+<div class="quiz-container">
+  <div class="header">
+    <span id="studentDisplay">Student</span>
+    <span id="progressText">Question 1 of 100</span>
+  </div>
+
+  <div id="quizContent">
+    <h2 id="questionText">Loading...</h2>
+    <div class="options-container" id="optionsList"></div>
+  </div>
+
+  <div class="footer">
+    <button id="prevBtn" onclick="prevQuestion()" disabled>Previous</button>
+    <button id="nextBtn" onclick="nextQuestion()">Next</button>
+  </div>
+</div>
+
+<script>
+  const storedName = localStorage.getItem("studentName");
+  if(storedName) document.getElementById("studentDisplay").innerText = storedName;
+
+  // --- DATABASE OF NEW QUESTIONS (1-100) ---
+  const questions = [
+    { q: "Energy is best defined as the ability to:", options: ["Move an object", "Do work", "Create force", "Change mass"], a: 1 },
+    { q: "The SI unit of energy is:", options: ["Watt", "Joule", "Newton", "Volt"], a: 1 },
+    { q: "Which of the following is a physical quantity?", options: ["Energy", "Heat feeling", "Brightness", "Sound loudness"], a: 0 },
+    { q: "Energy possessed by an object due to its motion is called:", options: ["Potential energy", "Gravitational energy", "Kinetic energy", "Elastic energy"], a: 2 },
+    { q: "Which factor does NOT affect kinetic energy?", options: ["Mass", "Speed", "Shape", "Velocity"], a: 2 },
+    { q: "A stationary object has:", options: ["Maximum kinetic energy", "Minimum potential energy", "Zero kinetic energy", "Zero potential energy"], a: 2 },
+    { q: "Energy stored in an object due to its position is called:", options: ["Kinetic energy", "Thermal energy", "Potential energy", "Sound energy"], a: 2 },
+    { q: "Gravitational potential energy depends on:", options: ["Mass and height", "Speed and mass", "Shape and size", "Temperature and height"], a: 0 },
+    { q: "Which situation shows gravitational potential energy?", options: ["Moving car", "Flying bird", "Water stored in a dam", "Burning candle"], a: 2 },
+    { q: "Elastic potential energy is stored in:", options: ["Flowing water", "Stretched rubber band", "Moving fan", "Hot iron"], a: 1 },
+    { q: "When a stretched spring is released, elastic potential energy changes into:", options: ["Sound energy", "Light energy", "Kinetic energy", "Electrical energy"], a: 2 },
+    { q: "Thermal energy is related to:", options: ["Motion of charges", "Vibration of particles", "Height of object", "Shape of object"], a: 1 },
+    { q: "Which of the following is an example of thermal energy?", options: ["Light from bulb", "Heat from fire", "Wind energy", "Sound of bell"], a: 1 },
+    { q: "Sound energy is produced due to:", options: ["Heat", "Motion", "Vibration", "Electricity"], a: 2 },
+    { q: "Which energy needs a medium to travel?", options: ["Light energy", "Sound energy", "Electrical energy", "Solar energy"], a: 1 },
+    { q: "The law of conservation of energy states that energy:", options: ["Can be destroyed", "Can be created", "Can change form", "Is always lost"], a: 2 },
+    { q: "According to conservation law, total energy is:", options: ["Increased", "Decreased", "Constant", "Zero"], a: 2 },
+    { q: "In a moving pendulum, energy changes between:", options: ["Light and heat", "Sound and heat", "Potential and kinetic", "Electrical and sound"], a: 2 },
+    { q: "When a ball falls from height, its potential energy converts into:", options: ["Heat energy", "Sound energy", "Kinetic energy", "Electrical energy"], a: 2 },
+    { q: "Which situation best explains conservation of energy?", options: ["Burning fuel", "Falling object", "Broken glass", "Melting ice"], a: 1 },
+    { q: "Renewable energy sources are those which are:", options: ["Limited", "Exhaustible", "Refillable", "Expensive"], a: 2 },
+    { q: "Which is a renewable energy source?", options: ["Coal", "Petroleum", "Natural gas", "Solar energy"], a: 3 },
+    { q: "Which is a non-renewable energy source?", options: ["Wind", "Sun", "Coal", "Water"], a: 2 },
+    { q: "Non-renewable energy sources are formed over:", options: ["Days", "Months", "Years", "Millions of years"], a: 3 },
+    { q: "Which energy source causes more pollution?", options: ["Wind", "Solar", "Coal", "Water"], a: 2 },
+    { q: "Electrical energy is mainly produced from:", options: ["Sound", "Heat", "Chemical energy", "Gravitational energy"], a: 2 },
+    { q: "Electricity that flows continuously is called:", options: ["Static electricity", "Current electricity", "Stored electricity", "Magnetic electricity"], a: 1 },
+    { q: "Static electricity is caused by:", options: ["Flow of electrons", "Movement of atoms", "Build-up of charges", "Heat energy"], a: 2 },
+    { q: "Which object can get static charge easily?", options: ["Rubber", "Wood", "Metal", "Glass"], a: 0 },
+    { q: "There are ____ types of electric charges.", options: ["One", "Two", "Three", "Four"], a: 1 },
+    { q: "Like charges:", options: ["Attract", "Destroy", "Repel", "Combine"], a: 2 },
+    { q: "Unlike charges:", options: ["Repel", "Attract", "Neutralize force", "Produce heat"], a: 1 },
+    { q: "Electric current is the flow of:", options: ["Protons", "Neutrons", "Electrons", "Atoms"], a: 2 },
+    { q: "The SI unit of electric current is:", options: ["Volt", "Ohm", "Ampere", "Watt"], a: 2 },
+    { q: "A path through which electric current flows is called:", options: ["Switch", "Circuit", "Battery", "Wire"], a: 1 },
+    { q: "An open circuit means:", options: ["Current flows", "No battery", "Broken path", "Short path"], a: 2 },
+    { q: "In a closed circuit:", options: ["Current does not flow", "Current flows", "Battery is removed", "Switch is broken"], a: 1 },
+    { q: "The symbol used to open or close a circuit is:", options: ["Bulb", "Cell", "Switch", "Wire"], a: 2 },
+    { q: "In a series circuit, components are connected:", options: ["Side by side", "In one path", "Randomly", "In layers"], a: 1 },
+    { q: "If one bulb fails in a series circuit:", options: ["Others glow brighter", "Others remain on", "All go off", "Circuit improves"], a: 2 },
+    { q: "In a parallel circuit, components are connected:", options: ["In a single path", "In multiple paths", "Without battery", "Without wires"], a: 1 },
+    { q: "If one bulb fails in a parallel circuit:", options: ["All go off", "Others glow brighter", "Others keep glowing", "Circuit breaks completely"], a: 2 },
+    { q: "Which circuit is used in homes?", options: ["Series", "Parallel", "Open", "Static"], a: 1 },
+    { q: "Which symbol represents a cell?", options: ["Zigzag line", "Circle with cross", "Long and short lines", "Triangle"], a: 2 },
+    { q: "A bulb converts electrical energy into:", options: ["Sound energy", "Light and heat energy", "Kinetic energy", "Potential energy"], a: 1 },
+    { q: "A fan converts electrical energy into:", options: ["Light", "Sound only", "Kinetic energy", "Chemical energy"], a: 2 },
+    { q: "Which energy transformation occurs in an electric heater?", options: ["Electrical → Light", "Electrical → Sound", "Electrical → Heat", "Heat → Electrical"], a: 2 },
+    { q: "Electricity produced by friction is called:", options: ["Current electricity", "Static electricity", "Thermal electricity", "Chemical electricity"], a: 1 },
+    { q: "Which material is a good conductor of electricity?", options: ["Plastic", "Rubber", "Copper", "Wood"], a: 2 },
+    { q: "Which statement is correct?", options: ["Energy can be created", "Energy can be destroyed", "Energy changes form", "Energy disappears"], a: 2 },
+    { q: "Two lines that never meet and remain the same distance apart are called:", options: ["Intersecting lines", "Perpendicular lines", "Parallel lines", "Transversal lines"], a: 2 },
+    { q: "The symbol used to represent parallel lines is:", options: ["⟂", "∥", "∠", "≠"], a: 1 },
+    { q: "Two lines that intersect at a right angle are called:", options: ["Parallel lines", "Oblique lines", "Transversal lines", "Perpendicular lines"], a: 3 },
+    { q: "The measure of a right angle is:", options: ["45°", "90°", "180°", "360°"], a: 1 },
+    { q: "An angle whose measure is less than 90° is called:", options: ["Obtuse angle", "Straight angle", "Acute angle", "Reflex angle"], a: 2 },
+    { q: "An angle whose measure is greater than 90° but less than 180° is called:", options: ["Acute", "Right", "Obtuse", "Complete"], a: 2 },
+    { q: "Two angles that share a common arm and a common vertex are called:", options: ["Vertical angles", "Supplementary angles", "Adjacent angles", "Corresponding angles"], a: 2 },
+    { q: "Adjacent angles always have:", options: ["Same measure", "Same vertex", "Opposite sides", "Equal arms"], a: 1 },
+    { q: "A line that cuts two or more lines at distinct points is called a:", options: ["Parallel line", "Perpendicular line", "Ray", "Transversal"], a: 3 },
+    { q: "When a transversal cuts parallel lines, which angles are equal?", options: ["Adjacent angles", "Corresponding angles", "Supplementary angles", "Linear pair"], a: 1 },
+    { q: "The sum of supplementary angles is:", options: ["90°", "180°", "270°", "360°"], a: 1 },
+    { q: "The sum of complementary angles is:", options: ["180°", "360°", "90°", "45°"], a: 2 },
+    { q: "Which pair of angles is complementary?", options: ["60° and 120°", "30° and 60°", "90° and 90°", "100° and 80°"], a: 1 },
+    { q: "Which pair of angles is supplementary?", options: ["45° and 45°", "30° and 60°", "70° and 110°", "90° and 180°"], a: 2 },
+    { q: "An angle measuring exactly 180° is called a:", options: ["Right angle", "Acute angle", "Straight angle", "Reflex angle"], a: 2 },
+    { q: "An angle greater than 180° but less than 360° is called:", options: ["Straight angle", "Obtuse angle", "Reflex angle", "Complete angle"], a: 2 },
+    { q: "A line that divides another line into two equal parts at right angles is called:", options: ["Angle bisector", "Parallel line", "Perpendicular bisector", "Transversal"], a: 2 },
+    { q: "A ray that divides an angle into two equal angles is called:", options: ["Line segment", "Perpendicular bisector", "Angle bisector", "Parallel ray"], a: 2 },
+    { q: "Which figure has rotational symmetry of order 4?", options: ["Triangle", "Rectangle", "Square", "Pentagon"], a: 2 },
+    { q: "Rotational symmetry means a figure looks the same after:", options: ["Reflection", "Enlargement", "Rotation", "Translation"], a: 2 },
+    { q: "A complete angle measures:", options: ["90°", "180°", "270°", "360°"], a: 3 },
+    { q: "Two angles that add up to 90° are always:", options: ["Supplementary", "Adjacent", "Complementary", "Vertical"], a: 2 },
+    { q: "Which angle is formed by two perpendicular lines?", options: ["Acute", "Obtuse", "Right", "Reflex"], a: 2 },
+    { q: "Parallel lines cut by a transversal form equal:", options: ["Linear pair angles", "Corresponding angles", "Adjacent angles", "Supplementary angles only"], a: 1 },
+    { q: "Which statement is TRUE?", options: ["Parallel lines meet at one point", "Perpendicular lines never meet", "Adjacent angles share a vertex", "Complementary angles sum to 180°"], a: 2 },
+    { q: "Choose the correct active voice of: “The book was read by Ali.”", options: ["Ali read the book.", "Ali is reading the book.", "Ali will read the book.", "Ali had read the book."], a: 0 },
+    { q: "Choose the correct passive voice of: “She writes a letter.”", options: ["A letter is written by her.", "A letter was written by her.", "A letter is writing by her.", "A letter wrote by her."], a: 0 },
+    { q: "Identify the part of speech of the underlined word: “He runs quickly.”", options: ["Noun", "Adverb", "Adjective", "Verb"], a: 1 },
+    { q: "Identify the part of speech of the underlined word: “Honesty is the best policy.”", options: ["Verb", "Noun", "Adjective", "Pronoun"], a: 1 },
+    { q: "Choose the correct tense: “She ____ to school every day.”", options: ["go", "goes", "went", "going"], a: 1 },
+    { q: "Choose the correct tense: “I ____ my homework yesterday.”", options: ["do", "did", "am doing", "does"], a: 1 },
+    { q: "Fill in the blank with correct preposition: “He is good ___ football.”", options: ["in", "at", "on", "for"], a: 1 },
+    { q: "Fill in the blank: “She is afraid ___ dogs.”", options: ["of", "with", "about", "for"], a: 0 },
+    { q: "Subject-verb agreement: “The team ____ winning the match.”", options: ["are", "is", "were", "be"], a: 1 },
+    { q: "Subject-verb agreement: “Either the teacher or the students ____ responsible for cleaning the class.”", options: ["is", "are", "was", "were"], a: 1 },
+    { q: "Choose the correct sentence:", options: ["He don’t like apples.", "He doesn’t likes apples.", "He doesn’t like apples.", "He not like apples."], a: 2 },
+    { q: "Identify the tense: “I will have finished my work by 5 PM.”", options: ["Present Continuous", "Future Perfect", "Past Perfect", "Present Perfect"], a: 1 },
+    { q: "Correct the sentence: “She go to the market every Sunday.”", options: ["She goes to the market every Sunday.", "She going to the market every Sunday.", "She gone to the market every Sunday.", "She goed to the market every Sunday."], a: 0 },
+    { q: "Choose the correct form of verb: “Neither of them ____ ready.”", options: ["are", "is", "were", "be"], a: 1 },
+    { q: "Identify the adverb in the sentence: “He spoke very politely to the guests.”", options: ["spoke", "very", "politely", "guests"], a: 2 },
+    { q: "Choose the correct preposition: “I am interested ___ learning new languages.”", options: ["in", "on", "at", "for"], a: 0 },
+    { q: "Active to passive: “They have completed the project.”", options: ["The project has been completed by them.", "The project is completed by them.", "The project was completed by them.", "The project has completing by them."], a: 0 },
+    { q: "Choose the correct sentence:", options: ["He asked me where is the station.", "He asked me where the station was.", "He asked me where was the station.", "He asked me where the station is."], a: 1 },
+    { q: "Choose the correct relative pronoun: “This is the book ___ I told you about.”", options: ["what", "which", "that", "who"], a: 2 },
+    { q: "Choose the correct comparative: “This road is ____ than the other one.”", options: ["more safer", "safest", "safer", "safe"], a: 2 },
+    { q: "Correct the sentence: “He did not knew the answer.”", options: ["He did not know the answer.", "He do not know the answer.", "He did not knows the answer.", "He not knew the answer."], a: 0 },
+    { q: "Choose the correct article: “I saw ___ elephant in the zoo.”", options: ["a", "an", "the", "no article"], a: 1 },
+    { q: "Identify the part of speech of the underlined word: “She is very beautiful.”", options: ["Adverb", "Adjective", "Noun", "Verb"], a: 1 },
+    { q: "Fill in the blank with correct preposition: “He jumped ___ the wall.”", options: ["over", "on", "at", "in"], a: 0 },
+    { q: "Choose the correct sentence:", options: ["There is many books on the table.", "There are many books on the table.", "There is much books on the table.", "There are much books on the table."], a: 1 }
+  ];
+
+  let currentQuestionIndex = 0;
+  const userAnswers = new Array(questions.length).fill(null);
+
+  const questionContainer = document.getElementById("quizContent");
+  const questionText = document.getElementById("questionText");
+  const optionsList = document.getElementById("optionsList");
+  const prevBtn = document.getElementById("prevBtn");
+  const nextBtn = document.getElementById("nextBtn");
+  const progressText = document.getElementById("progressText");
+
+  // Check for Urdu text to adjust direction
+  function isUrdu(text) {
+    const urduRegex = /[\u0600-\u06FF]/;
+    return urduRegex.test(text);
+  }
+
+  function renderQuestion() {
+    const q = questions[currentQuestionIndex];
+    const isAnswered = userAnswers[currentQuestionIndex] !== null;
+    
+    questionText.innerText = `${currentQuestionIndex + 1}. ${q.q}`;
+
+    // Toggle Urdu Styling
+    if (isUrdu(q.q)) {
+      questionContainer.classList.add("urdu-text");
+    } else {
+      questionContainer.classList.remove("urdu-text");
+    }
+
+    // Render Options
+    optionsList.innerHTML = "";
+    q.options.forEach((opt, index) => {
+      const label = document.createElement("label");
+      label.className = "option-label";
+
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "option";
+      radio.value = index;
+
+      // Logic to disable or check based on previous answer
+      if (isAnswered) {
+        radio.disabled = true; // Disable radio input
+        label.classList.add("disabled"); // Disable click on label
+        
+        // Restore correct/wrong colors
+        if (index === q.a) {
+          label.classList.add("correct");
+        } else if (index === userAnswers[currentQuestionIndex]) {
+          label.classList.add("wrong");
+        }
+        
+        // Check the radio button they selected
+        if (index === userAnswers[currentQuestionIndex]) {
+          radio.checked = true;
+        }
+      }
+
+      // Add Click Event (only if not answered yet)
+      if (!isAnswered) {
+        label.onclick = function() { checkAnswer(index, q.a, label); };
+      }
+
+      label.appendChild(radio);
+      label.appendChild(document.createTextNode(opt));
+      optionsList.appendChild(label);
+    });
+
+    // Update Progress
+    progressText.innerText = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+
+    // Handle Buttons
+    prevBtn.disabled = currentQuestionIndex === 0;
+
+    if (currentQuestionIndex === questions.length - 1) {
+      nextBtn.innerText = "Finish";
+      nextBtn.classList.add("finish-btn");
+    } else {
+      nextBtn.innerText = "Next";
+      nextBtn.classList.remove("finish-btn");
+    }
+  }
+
+  // New function to handle immediate check
+  function checkAnswer(selectedIndex, correctIndex, clickedLabel) {
+    // Prevent double clicking logic (just in case)
+    if (userAnswers[currentQuestionIndex] !== null) return;
+
+    // Save Answer
+    userAnswers[currentQuestionIndex] = selectedIndex;
+
+    const allLabels = optionsList.getElementsByTagName("label");
+
+    // Loop through all options to apply colors and disable them
+    for (let i = 0; i < allLabels.length; i++) {
+      const lbl = allLabels[i];
+      const radio = lbl.querySelector("input");
+      
+      // Disable interaction
+      lbl.classList.add("disabled");
+      radio.disabled = true;
+
+      // 1. Highlight Correct Answer (Always Green)
+      if (i === correctIndex) {
+        lbl.classList.add("correct");
+      }
+
+      // 2. Highlight Wrong Answer (Red) if user picked it
+      if (i === selectedIndex && selectedIndex !== correctIndex) {
+        lbl.classList.add("wrong");
+      }
+      
+      // Check the radio button visually
+      if (i === selectedIndex) {
+        radio.checked = true;
+      }
+    }
+  }
+
+  function nextQuestion() {
+    if (currentQuestionIndex === questions.length - 1) {
+      finishTest();
+    } else {
+      currentQuestionIndex++;
+      renderQuestion();
+    }
+  }
+
+  function prevQuestion() {
+    if (currentQuestionIndex > 0) {
+      currentQuestionIndex--;
+      renderQuestion();
+    }
+  }
+
+  function finishTest() {
+    let score = 0;
+    questions.forEach((q, i) => {
+      if (userAnswers[i] === q.a) {
+        score++;
+      }
+    });
+
+    localStorage.setItem("score", score);
+    localStorage.setItem("total", questions.length);
+
+    window.location.href = "result.html";
+  }
+
+  // Start
+  renderQuestion();
+</script>
+</body>
+</html>
